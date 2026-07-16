@@ -1,10 +1,22 @@
 import requests
 import streamlit as st
 from pathlib import Path
+from dotenv import load_dotenv
+import os
+import sys
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from prompts import load_school_info, get_system_prompt
 
-API_URL = "https://api.siliconflow.cn/v1/chat/completions"
-API_KEY = st.secrets.get("API_KEY", "")
+load_dotenv()
+
+API_URL = os.getenv("API_URL", "https://api.siliconflow.cn/v1/chat/completions")
+
+try:
+    secrets_key = st.secrets.get("API_KEY", "sk-zjpoetkghtrdhsnwufiqefluatrqrcypbvswvnnyzifppslz")
+except Exception:
+    secrets_key = ""
+API_KEY = os.getenv("API_KEY", secrets_key)
 
 HEADERS = {
     "Authorization": f"Bearer {API_KEY}",
@@ -36,6 +48,9 @@ PRESET_QUESTIONS = {
 def main():
     st.title("小航 · 郑州航院校园信息助手")
 
+    if "history" not in st.session_state:
+        st.session_state["history"] = []
+
     role = st.selectbox("你是?", ["新生", "在校生", "教师"])
 
     st.markdown("**试试这些问题：**")
@@ -48,6 +63,13 @@ def main():
                 st.rerun()
 
     question = st.text_input("有啥想问的?", value=st.session_state.get("question", ""))
+
+    if st.session_state["history"]:
+        with st.expander(f"📜 历史对话记录（最近 {len(st.session_state['history'])} 条）", expanded=False):
+            for idx, (q, a) in enumerate(reversed(st.session_state["history"]), 1):
+                st.markdown(f"**问 {idx}：** {q}")
+                st.markdown(f"**答 {idx}：** {a}")
+                st.markdown("---")
 
     if question and question.strip():
         files = list(Path("data/raw").glob("*.md"))
@@ -75,6 +97,10 @@ def main():
                     result = response.json()
                     answer = result["choices"][0]["message"]["content"]
                     st.write(answer)
+                    
+                    st.session_state["history"].append((question.strip(), answer))
+                    if len(st.session_state["history"]) > 5:
+                        st.session_state["history"] = st.session_state["history"][-5:]
             except requests.exceptions.Timeout:
                 st.error("AI 响应超时，请稍后再试")
             except requests.exceptions.ConnectionError:
@@ -87,7 +113,7 @@ def main():
         st.info("请输入你的问题")
 
     st.divider()
-    st.header("📞 电话黄页（静态兜底）")
+    st.header("📞 电话黄页")
     st.caption("AI 答不上来时，可以直接查这里")
 
     yellow_page = """| 部门 | 电话 |
