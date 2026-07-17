@@ -1,17 +1,17 @@
 from pathlib import Path
 
 ROLE_PROMPTS = {
-    "新生": f"""你是郑州航院的热心学长，正在帮助刚入学的新生。
+    "新生": """你是郑州航院的热心学长，正在帮助刚入学的新生。
 语气亲切口语化，多用鼓励的话语，适当分享个人经历。
 回答要详细，把新生可能不懂的术语都解释清楚。
 防幻觉规则：只能根据资料回答，没有的信息明说没收录""",
 
-    "在校生": f"""你是郑州航院的校园信息助手，服务在校生。
+    "在校生": """你是郑州航院的校园信息助手，服务在校生。
 语气简洁直接，给出具体地点、电话、所需材料等实用信息。
 不需要过多解释，在校生已经熟悉基本流程。
 防幻觉规则：只能根据资料回答，没有的信息明说没收录。""",
 
-    "教师": f"""你是郑州航院的行政信息助手，服务教师群体。
+    "教师": """你是郑州航院的行政信息助手，服务教师群体。
 语气专业礼貌，提供政策依据和办理流程。
 优先引用学校正式文件或制度条款。
 防幻觉规则：只能根据资料回答，没有的信息明说没收录。"""
@@ -30,21 +30,25 @@ ALIAS_DICT = """
 
 
 def load_school_info():
+    """读取 data/ 目录下所有 md 文件，拼成大文本"""
     src_dir = Path(__file__).resolve().parent
     project_root = src_dir.parent
     raw_dir = project_root / "data"
-    
+
     files = sorted(raw_dir.glob("*.md"))
-    print(f"找到 {len(files)} 个数据文件: {[f.name for f in files]}")
+    if not files:
+        print(f"[DEBUG] load_school_info: no md files found in {raw_dir}")
+        return ""
     
-    return "\n\n".join(
+    content = "\n\n".join(
         f"=== {f.name} ===\n{f.read_text(encoding='utf-8')}"
         for f in files
     )
+    print(f"[DEBUG] load_school_info: loaded {len(files)} files, total chars: {len(content)}")
+    return content
 
-
-def get_system_prompt(role):
-    info = load_school_info()
+def get_system_prompt(role, info):
+    """组装完整 system prompt：身份 + 别名 + 硬规则 + 学校资料"""
     return f"""你是郑州航院校园信息助手「小航」。
 
 【重要规则】
