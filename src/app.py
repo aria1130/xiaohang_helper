@@ -7,7 +7,7 @@ import sys
 import time
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from prompts import load_school_info, get_system_prompt
+from prompts import get_system_prompt
 
 load_dotenv()
 
@@ -127,7 +127,7 @@ def main():
             data = {
                 "model": "deepseek-ai/DeepSeek-V4-Pro",
                 "messages": [
-                    {"role": "system", "content": get_system_prompt(role, load_school_info())},
+                    {"role": "system", "content": get_system_prompt(role)},
                     {"role": "user", "content": question},
                 ],
             }
