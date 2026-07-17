@@ -112,10 +112,14 @@ def main() -> None:
             st.error("API Key 未配置，请联系老师获取")
             return
 
+        school_info = load_school_info()
+        if not school_info:
+            st.warning("⚠️ 未加载到数据文件，请检查 data/ 目录下是否有 md 文件")
+        
         data = {
             "model": "deepseek-ai/DeepSeek-V4-Pro",
             "messages": [
-                {"role": "system", "content": get_system_prompt(role, load_school_info())},
+                {"role": "system", "content": get_system_prompt(role, school_info)},
                 {"role": "user", "content": question},
             ],
         }

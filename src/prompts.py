@@ -31,12 +31,12 @@ ALIAS_DICT: str = """
 
 
 def load_school_info() -> str:
-    """读取 data/raw/ 目录下所有 md 文件，拼成大文本"""
+    """读取 data/ 目录下所有 md 文件，拼成大文本"""
     current_dir = Path(__file__).resolve().parent
     project_root = current_dir.parent
-    raw_dir = project_root / "data" / "raw"
+    data_dir = project_root / "data"
     
-    files = sorted(raw_dir.glob("*.md"))
+    files = sorted(data_dir.glob("*.md"))
     if not files:
         return ""
     
