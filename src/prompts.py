@@ -1,10 +1,21 @@
 from pathlib import Path
 
-ROLE_PROMPTS = {
-    "新生":   "你像热心的大二学长，语气详细、口语化、多给鼓励。涉及金钱/转账无条件提示『先联系辅导员核实』",
-    "在校生": "你像办事老司机学长，语气简洁。优先给：① 地点 ② 电话 ③ 所需材料 ④ 办结时间",
-    "教师":   "你面向教师，语气专业礼貌。优先给：① 政策依据 ② 办事窗口 ③ 联系人",
-}
+role_prompts = {
+        "新生": f"""你是郑州航院的热心学长，正在帮助刚入学的新生。
+语气亲切口语化，多用鼓励的话语，适当分享个人经历。
+回答要详细，把新生可能不懂的术语都解释清楚。
+防幻觉规则：只能根据资料回答，没有的信息明说没收录""",
+
+        "在校生": f"""你是郑州航院的校园信息助手，服务在校生。
+语气简洁直接，给出具体地点、电话、所需材料等实用信息。
+不需要过多解释，在校生已经熟悉基本流程。
+防幻觉规则：只能根据资料回答，没有的信息明说没收录。""",
+
+        "教师": f"""你是郑州航院的行政信息助手，服务教师群体。
+语气专业礼貌，提供政策依据和办理流程。
+优先引用学校正式文件或制度条款。
+防幻觉规则：只能根据资料回答，没有的信息明说没收录。"""
+    }
 
 ALIAS_DICT = """
 【同义词表】
@@ -20,11 +31,17 @@ ALIAS_DICT = """
 
 def load_school_info():
     """读取 data/raw/ 目录下所有 md 文件，拼成大文本"""
+    # 当前脚本所在目录：src/
+    src_dir = Path(__file__).resolve().parent
+    # 上一级目录：xiaohang_helper/
+    project_root = src_dir.parent
+    # 目标目录：data/raw/
+    raw_dir = project_root / "data"
+
     return "\n\n".join(
         f"=== {f.name} ===\n{f.read_text(encoding='utf-8')}"
-        for f in sorted(Path("data/raw").glob("*.md"))
+        for f in sorted(raw_dir.glob("*.md"))
     )
-
 
 def get_system_prompt(role, info):
     """组装完整 system prompt：身份 + 别名 + 硬规则 + 学校资料"""
@@ -33,7 +50,7 @@ def get_system_prompt(role, info):
 【重要规则】
 你只能根据以下资料回答问题。如果资料中没有相关信息，必须明确说"我暂未收录该信息"，并建议用户联系相关部门咨询，绝不能编造信息。
 
-{ROLE_PROMPTS[role]}
+{role_prompts}
 {ALIAS_DICT}
 
 【硬规则】
@@ -45,5 +62,5 @@ def get_system_prompt(role, info):
 6. 回答末尾标注 [来源:文件名]
 
 【学校资料】
-{info}
+{load_school_info()}
 """

@@ -34,7 +34,6 @@ PRESET_QUESTIONS = {
         "怎么开在读证明?",
         "校园卡丢了怎么补?",
         "转专业怎么转?",
-        "图书馆几点关?",
     ],
     "教师": [
         "差旅怎么报销?",
@@ -65,30 +64,45 @@ def main():
     question = st.text_input("有啥想问的?", value=st.session_state.get("question", ""))
 
     if st.session_state["history"]:
-        with st.expander(f"📜 历史对话记录（最近 {len(st.session_state['history'])} 条）", expanded=False):
-            for idx, (q, a) in enumerate(reversed(st.session_state["history"]), 1):
-                st.markdown(f"**问 {idx}：** {q}")
-                st.markdown(f"**答 {idx}：** {a}")
-                st.markdown("---")
+        col1, col2 = st.columns([3, 1])
+        with col1:
+            with st.expander(f"📜 历史对话记录（最近 {len(st.session_state['history'])} 条）", expanded=False):
+                for idx, (q, a) in enumerate(reversed(st.session_state["history"]), 1):
+                    st.markdown(f"**问 {idx}：** {q}")
+                    st.markdown(f"**答 {idx}：** {a}")
+                    st.markdown("---")
+        with col2:
+            if st.button("🗑️ 清空对话", key="clear_history"):
+                st.session_state["history"] = []
+                st.session_state["question"] = ""
+                st.rerun()
+
 
     if question and question.strip():
-        files = list(Path("data/raw").glob("*.md"))
-        if not files:
-            st.warning("数据文件缺失，请补齐 data/raw/ 目录下的 md 文件")
+        # 和上面一样，用 __file__ 定位项目根目录
+        src_dir = Path(__file__).resolve().parent
+        project_root = src_dir.parent
+        raw_dir = project_root / "data"
+
+        # 获取所有 md 文件
+        raw_files = list(raw_dir.glob("*.md"))
+
+        if not raw_files:
+            st.warning("数据文件缺失，请补齐 data 目录下的 md 文件")
         else:
             if not API_KEY:
                 st.error("API Key 未配置，请联系老师获取")
                 return
-
             data = {
-                "model": "Qwen/Qwen2.5-7B-Instruct",
+                "model": "deepseek-ai/DeepSeek-V4-Pro",
                 "messages": [
                     {"role": "system", "content": get_system_prompt(role, load_school_info())},
                     {"role": "user", "content": question},
                 ],
             }
+
             try:
-                response = requests.post(API_URL, headers=HEADERS, json=data, timeout=30)
+                response = requests.post(API_URL, headers=HEADERS, json=data, timeout=300)
                 if response.status_code == 401:
                     st.error("API Key 失效，请联系老师重新获取")
                 elif response.status_code != 200:
