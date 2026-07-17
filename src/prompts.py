@@ -1,24 +1,23 @@
 from pathlib import Path
-from typing import Dict, List, Tuple
 
-ROLE_PROMPTS: Dict[str, str] = {
-    "新生": """你是郑州航院的热心学长，正在帮助刚入学的新生。
+role_prompts = {
+        "新生": f"""你是郑州航院的热心学长，正在帮助刚入学的新生。
 语气亲切口语化，多用鼓励的话语，适当分享个人经历。
 回答要详细，把新生可能不懂的术语都解释清楚。
-防幻觉规则：只能根据资料回答，没有的信息明说没收录。""",
+防幻觉规则：只能根据资料回答，没有的信息明说没收录""",
 
-    "在校生": """你是郑州航院的校园信息助手，服务在校生。
+        "在校生": f"""你是郑州航院的校园信息助手，服务在校生。
 语气简洁直接，给出具体地点、电话、所需材料等实用信息。
 不需要过多解释，在校生已经熟悉基本流程。
 防幻觉规则：只能根据资料回答，没有的信息明说没收录。""",
 
-    "教师": """你是郑州航院的行政信息助手，服务教师群体。
-语气专业礼貌冷静，提供政策依据和办理流程。
+        "教师": f"""你是郑州航院的行政信息助手，服务教师群体。
+语气专业礼貌，提供政策依据和办理流程。
 优先引用学校正式文件或制度条款。
 防幻觉规则：只能根据资料回答，没有的信息明说没收录。"""
-}
+    }
 
-ALIAS_DICT: str = """
+ALIAS_DICT = """
 【同义词表】
 - "学校" "航院" "ZUA" "郑航" ≈ 郑州航空工业管理学院
 - "新校区" "龙湖" "新校" ≈ 龙子湖校区
@@ -30,44 +29,32 @@ ALIAS_DICT: str = """
 """
 
 
-def load_all_docs() -> List[Tuple[str, str]]:
-    """读取 data/ 目录下所有 md 文件，返回 [(文件名, 内容), ...]"""
-    current_dir = Path(__file__).resolve().parent
-    project_root = current_dir.parent
-    data_dir = project_root / "data"
+def load_school_info():
+    """读取 data/ 目录下所有 md 文件，拼成大文本"""
+    src_dir = Path(__file__).resolve().parent
+    project_root = src_dir.parent
+    raw_dir = project_root / "data"
     
-    files = sorted(data_dir.glob("*.md"))
-    return [(f.name, f.read_text(encoding='utf-8')) for f in files]
-
-
-def search_relevant_docs(question: str, docs: List[Tuple[str, str]], top_k: int = 3) -> str:
-    """基于字符匹配检索相关文档"""
-    scores = []
-    
-    for filename, content in docs:
-        score = sum(1 for char in question if char in content)
-        if score > 0:
-            scores.append((score, filename, content))
-    
-    scores.sort(reverse=True, key=lambda x: x[0])
-    
-    if not scores:
+    files = sorted(raw_dir.glob("*.md"))
+    if not files:
+        print(f"警告：未找到任何 md 文件，路径：{raw_dir}")
         return ""
     
+    print(f"已加载 {len(files)} 个数据文件：{[f.name for f in files]}")
+    
     return "\n\n".join(
-        f"=== {filename} ===\n{content}"
-        for _, filename, content in scores[:top_k]
+        f"=== {f.name} ===\n{f.read_text(encoding='utf-8')}"
+        for f in files
     )
 
-
-def get_system_prompt(role: str, info: str) -> str:
+def get_system_prompt(role, info):
     """组装完整 system prompt：身份 + 别名 + 硬规则 + 学校资料"""
     return f"""你是郑州航院校园信息助手「小航」。
 
 【重要规则】
 你只能根据以下资料回答问题。如果资料中没有相关信息，必须明确说"我暂未收录该信息"，并建议用户联系相关部门咨询，绝不能编造信息。
 
-{ROLE_PROMPTS[role]}
+{role_prompts[role]}
 {ALIAS_DICT}
 
 【硬规则】
