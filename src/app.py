@@ -4,6 +4,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 import sys
+import time
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from prompts import load_school_info, get_system_prompt
@@ -102,7 +103,10 @@ def main():
             }
 
             try:
+                start_time = time.time()
                 response = requests.post(API_URL, headers=HEADERS, json=data, timeout=300)
+                end_time = time.time()
+                
                 if response.status_code == 401:
                     st.error("API Key 失效，请联系老师重新获取")
                 elif response.status_code != 200:
@@ -111,6 +115,10 @@ def main():
                     result = response.json()
                     answer = result["choices"][0]["message"]["content"]
                     st.write(answer)
+                    
+                    response_time = round(end_time - start_time, 2)
+                    word_count = len(answer)
+                    st.caption(f"⏱️ 响应耗时：{response_time} 秒 | 📝 回复字数：{word_count} 字")
                     
                     st.session_state["history"].append((question.strip(), answer))
                     if len(st.session_state["history"]) > 5:
