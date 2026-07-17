@@ -158,7 +158,7 @@ def main() -> None:
 
     st.divider()
     st.header("📞 电话黄页")
-    st.caption("AI 答不上来时，可以直接查这里")
+    st.caption("AI 答不上来时，可以查这里")
 
     yellow_page = """| 部门 | 电话 |
 |------|------|
