@@ -25,22 +25,29 @@ HEADERS = {
 }
 
 PRESET_QUESTIONS = {
-    "新生": [
+    "新生指南": [
         "报到那天先去哪?",
         "学费什么时候交?",
         "宿舍是 4 人间还是 6 人间?",
-        "有人冒充辅导员要钱怎么办?",
+        "校园卡怎么办理?",
+        "入学需要带什么?",
+        "新生教育什么时候开始?",
     ],
-    "在校生": [
+    "办事流程": [
         "怎么开在读证明?",
         "校园卡丢了怎么补?",
         "转专业怎么转?",
+        "宿舍调整怎么申请?",
+        "成绩单怎么打印?",
+        "户籍迁入怎么办理?",
     ],
-    "教师": [
-        "差旅怎么报销?",
-        "调课怎么申请?",
-        "教室设备坏了找谁?",
-        "科研项目去哪申报?",
+    "应急防骗": [
+        "有人冒充辅导员要钱怎么办?",
+        "遇到诈骗电话怎么办?",
+        "心理危机求助电话是多少?",
+        "宿舍着火了怎么办?",
+        "校园 110 是多少?",
+        "校医院急诊电话是多少?",
     ],
 }
 
@@ -53,14 +60,37 @@ def main():
 
     role = st.selectbox("你是?", ["新生", "在校生", "教师"])
 
-    st.markdown("**试试这些问题：**")
-    cols = st.columns(4)
-    questions = PRESET_QUESTIONS.get(role, [])
-    for i, q in enumerate(questions):
-        with cols[i % 4]:
-            if st.button(q, key=f"q_{i}"):
-                st.session_state["question"] = q
-                st.rerun()
+    tab1, tab2, tab3 = st.tabs(["📚 新生指南", "📋 办事流程", "⚠️ 应急防骗"])
+
+    with tab1:
+        st.markdown("**新生常见问题：**")
+        cols = st.columns(3)
+        questions = PRESET_QUESTIONS.get("新生指南", [])
+        for i, q in enumerate(questions):
+            with cols[i % 3]:
+                if st.button(q, key=f"tab1_{i}"):
+                    st.session_state["question"] = q
+                    st.rerun()
+
+    with tab2:
+        st.markdown("**办事流程相关：**")
+        cols = st.columns(3)
+        questions = PRESET_QUESTIONS.get("办事流程", [])
+        for i, q in enumerate(questions):
+            with cols[i % 3]:
+                if st.button(q, key=f"tab2_{i}"):
+                    st.session_state["question"] = q
+                    st.rerun()
+
+    with tab3:
+        st.markdown("**应急防骗指南：**")
+        cols = st.columns(3)
+        questions = PRESET_QUESTIONS.get("应急防骗", [])
+        for i, q in enumerate(questions):
+            with cols[i % 3]:
+                if st.button(q, key=f"tab3_{i}"):
+                    st.session_state["question"] = q
+                    st.rerun()
 
     question = st.text_input("有啥想问的?", value=st.session_state.get("question", ""))
 
