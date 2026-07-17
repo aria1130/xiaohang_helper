@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 ROLE_PROMPTS: Dict[str, str] = {
     "新生": """你是郑州航院的热心学长，正在帮助刚入学的新生。
@@ -30,19 +30,33 @@ ALIAS_DICT: str = """
 """
 
 
-def load_school_info() -> str:
-    """读取 data/ 目录下所有 md 文件，拼成大文本"""
+def load_all_docs() -> List[Tuple[str, str]]:
+    """读取 data/ 目录下所有 md 文件，返回 [(文件名, 内容), ...]"""
     current_dir = Path(__file__).resolve().parent
     project_root = current_dir.parent
     data_dir = project_root / "data"
     
     files = sorted(data_dir.glob("*.md"))
-    if not files:
+    return [(f.name, f.read_text(encoding='utf-8')) for f in files]
+
+
+def search_relevant_docs(question: str, docs: List[Tuple[str, str]], top_k: int = 3) -> str:
+    """基于字符匹配检索相关文档"""
+    scores = []
+    
+    for filename, content in docs:
+        score = sum(1 for char in question if char in content)
+        if score > 0:
+            scores.append((score, filename, content))
+    
+    scores.sort(reverse=True, key=lambda x: x[0])
+    
+    if not scores:
         return ""
     
     return "\n\n".join(
-        f"=== {f.name} ===\n{f.read_text(encoding='utf-8')}"
-        for f in files
+        f"=== {filename} ===\n{content}"
+        for _, filename, content in scores[:top_k]
     )
 
 

@@ -8,7 +8,7 @@ import time
 from typing import Dict, List, Tuple
 
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
-from prompts import load_school_info, get_system_prompt
+from prompts import load_all_docs, search_relevant_docs, get_system_prompt
 
 load_dotenv()
 
@@ -112,9 +112,14 @@ def main() -> None:
             st.error("API Key 未配置，请联系老师获取")
             return
 
-        school_info = load_school_info()
-        if not school_info:
+        docs = load_all_docs()
+        if not docs:
             st.warning("⚠️ 未加载到数据文件，请检查 data/ 目录下是否有 md 文件")
+            school_info = ""
+        else:
+            school_info = search_relevant_docs(question, docs)
+            if not school_info:
+                school_info = "\n\n".join(f"=== {name} ===\n{content}" for name, content in docs)
         
         data = {
             "model": "deepseek-ai/DeepSeek-V4-Pro",
